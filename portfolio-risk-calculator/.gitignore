@@ -1,0 +1,16 @@
+# Secrets: API keys live here and must never be committed
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Build output (the repository's root .gitignore already covers *.o and *.exe)
+engine/build/
+frontend/dist/
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
