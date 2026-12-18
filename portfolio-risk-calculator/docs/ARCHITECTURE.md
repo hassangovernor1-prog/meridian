@@ -1,6 +1,6 @@
 # Architecture
 
-**Status:** Draft, awaiting approval. **Last updated:** 2026-11-10.
+**Status:** Approved and implemented. **Last updated:** 2026-12-18.
 
 ## 1. Overview
 
@@ -61,9 +61,9 @@ Changing the data provider means writing a new adapter in `api/`. Nothing else c
 | State | No global variables | Each result depends only on the arguments, which makes testing simple |
 | Matrices | Flat, asset-major arrays | The same layout works in C and across the WASM boundary |
 
-Planned status codes, finalized in Milestone 2: success, null pointer, too few observations, non-positive price, invalid weights, zero variance.
+Status codes (`engine/include/status.h`): `PR_OK`, null pointer, invalid argument, too few observations, invalid price, invalid weights, zero variance. The JavaScript wrapper turns any code other than `PR_OK` into an error with the engine's message.
 
-## 4. Planned files
+## 4. Files
 
 ```
 portfolio-risk-calculator/
@@ -80,37 +80,45 @@ portfolio-risk-calculator/
 │   ├── include/                 Headers: status, returns, stats, covariance, portfolio   (M1–M3)
 │   ├── src/                     One .c file per header                                    (M1–M3)
 │   ├── tests/                   Unit tests with known expected values                     (M4)
-│   ├── tools/                   Command-line programs, native build only                  (M1, M5)
-│   └── Makefile                 Native build, test and WASM targets                       (M2, M4, M6)
-├── api/                         Provider adapter, cache, serverless function              (M5)
+│   ├── tools/                   CSV loader, command-line report, Milestone 1 exercise (native only)
+│   └── build.mjs                Builds tests, the CLI and WebAssembly (Node, works on any OS)
+├── api/
+│   ├── history.js               Vercel function: Twelve Data adapter, validation, cache, rate limit
+│   └── .env.example             Template for the git-ignored api/.env
 ├── frontend/
+│   ├── vite.config.js           Also serves api/history.js during `npm run dev`
 │   └── src/
-│       ├── data/                Alignment and validation                                  (M5)
-│       ├── engine/              WASM wrapper                                              (M6)
-│       ├── components/          Form fields, results table                                (M7)
-│       ├── pages/               Input and results screens                                 (M7)
-│       └── charts/              Chart components                                          (M8)
-└── tests/                       End-to-end tests, such as WASM output vs native output    (M6)
+│       ├── data/                CSV parser, series validation, date alignment, data sources
+│       ├── engine/              WASM wrapper, plus generated/pr_engine.mjs (the compiled C engine)
+│       ├── components/          Form, rescale prompt, tables, data notice
+│       ├── pages/               AnalyzerPage, which connects everything
+│       └── charts/              Cumulative returns, allocation, correlation heatmap
+├── tests/                       API tests with a fake provider; WASM vs native comparison
+├── package.json                 `npm test` runs every test suite
+└── vercel.json                  Build settings and security headers
 ```
 
-Milestone 1 is a single C file in `engine/tools/`. Its calculations move into `engine/src` modules in Milestone 2. The CSV loader joins it in `engine/tools/` in Milestone 5.
+The Makefile from the plan was replaced by `engine/build.mjs`, because `make` isn't installed by default on Windows and Node is already required for the frontend.
 
 ## 5. Builds
 
 | Build | Compiler | Source files | Output | Used by |
 |---|---|---|---|---|
 | Native | gcc (MSYS2 UCRT64) | `engine/src` plus `engine/tests` or `engine/tools` | `.exe` | Unit tests, command-line tool |
-| WASM | emcc (Emscripten) | `engine/src` only | `.wasm` plus a JavaScript loader | Browser |
+| WASM | emcc (Emscripten) | `engine/src` only | One ES module with the `.wasm` embedded (`-sSINGLE_FILE`) | Browser |
+
+The WASM output is committed, so building the website doesn't need Emscripten. Rebuild it with `node engine/build.mjs wasm` after changing C code. `tests/wasm_vs_native.test.mjs` fails if it falls out of step with the C source in a way that changes results.
 
 ## 6. Testing
 
 | Level | Location | What it checks | Milestone |
 |---|---|---|---|
-| Unit | `engine/tests/` | Each C function against values calculated independently in a spreadsheet | M4 |
+| Unit | `engine/tests/` | Each C function against hand-checkable cases and against reference values computed with exact fractions by `engine/tests/reference/expected_values.py` | M4 |
 | Identities | `engine/tests/` | $w^\top \Sigma w$ equals the sample variance of the portfolio return series; Σ is symmetric; correlation diagonal is 1; every correlation is between −1 and 1 | M4 |
 | Edge cases | `engine/tests/` | Each status code is returned for the input that should trigger it | M4 |
 | Data layer | `frontend/src/data/` | Alignment drops the right dates; bad prices are rejected | M5 |
-| Integration | `tests/` | WASM output equals native output on the sample CSV | M6 |
+| API | `tests/api.test.mjs` | Validation, caching, rate limiting, provider errors, and that the key is never returned | M5 |
+| Integration | `tests/wasm_vs_native.test.mjs` | WASM output equals native output on the sample CSV within 1e-12 | M6 |
 
 Floating-point results are compared with a tolerance, never with `==`.
 
@@ -121,12 +129,14 @@ Floating-point results are compared with a tolerance, never with `==`.
 - `api/` limits requests per visitor and caches each ticker's series for a day, so visitors can't use up the provider quota.
 - `api/` doesn't log full request URLs, because they contain the key.
 - If a key is ever committed, it gets revoked at the provider.
+- `vercel.json` sets a Content Security Policy that allows scripts and network requests only from the site itself. `'wasm-unsafe-eval'` is included because browsers require it to compile WebAssembly.
+- The in-memory cache and rate limit belong to one function instance and reset when it restarts. Vercel's CDN cache (`s-maxage=86400`) does most of the work. A shared store such as Vercel KV would make both exact.
 
-## 8. Open decisions
+## 8. Decisions
 
-| Decision | Options | Decide in |
+| Decision | Choice | Reason |
 |---|---|---|
-| Data provider | Twelve Data proposed. See [DATA_PROVIDERS.md](DATA_PROVIDERS.md). | M5, with the license confirmed before M9 |
-| Hosting for the static site and serverless function | For example Vercel, Netlify or Cloudflare Pages | M5, because `api/` is written in the host's function format |
-| C test approach | Your own small check macros, or a library such as Unity | M4 |
-| Charting library | To be compared in M8 | M8 |
+| Data provider | Twelve Data | The only free tier with adjusted closes and 2+ years of history. License still to be confirmed before launch. See [DATA_PROVIDERS.md](DATA_PROVIDERS.md). |
+| Hosting | Vercel | Serves the static site and runs `api/history.js` from one project |
+| C tests | Own check macros | No dependency, and the whole test framework is about 40 readable lines |
+| Charts | Recharts 3 | React components, SVG output. Loaded only when results are shown, to keep the first page load small. |

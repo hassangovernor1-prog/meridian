@@ -1,6 +1,6 @@
 # Data Specification
 
-**Status:** Draft, awaiting approval. **Last updated:** 2026-11-10.
+**Status:** Approved and implemented. **Last updated:** 2026-12-18.
 
 This document defines the data the project uses, its format at each stage, and the rules for missing or invalid data. Section 7 defines every calculation. The C engine and its tests must match those definitions.
 

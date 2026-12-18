@@ -1,0 +1,17 @@
+{
+  "name": "portfolio-risk-calculator",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "npm --prefix frontend run dev",
+    "build": "npm --prefix frontend run build",
+    "build:wasm": "node engine/build.mjs wasm",
+    "test": "npm run test:engine && npm run test:data && npm run test:integration",
+    "test:engine": "node engine/build.mjs test",
+    "test:data": "npm --prefix frontend test",
+    "test:integration": "node engine/build.mjs cli && node --test \"tests/*.test.mjs\""
+  }
+}
