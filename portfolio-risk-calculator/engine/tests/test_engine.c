@@ -332,11 +332,62 @@ static void test_errors(void)
     }
 }
 
+/* ---- Concentration ---------------------------------------------------- */
+
+static void test_concentration(void)
+{
+    printf("concentration\n");
+
+    /* Values 50 / 30 / 20: weights 0.5, 0.3, 0.2; HHI = 0.25 + 0.09 + 0.04 = 0.38. */
+    double values[3] = {50.0, 30.0, 20.0};
+    double weights[3];
+    double hhi, eff;
+    CHECK_STATUS(pr_concentration(values, 3, weights, &hhi, &eff), PR_OK);
+    CHECK_CLOSE(weights[0], 0.5);
+    CHECK_CLOSE(weights[1], 0.3);
+    CHECK_CLOSE(weights[2], 0.2);
+    CHECK_CLOSE(hhi, 0.38);
+    CHECK_CLOSE(eff, 1.0 / 0.38);
+
+    /* Four equal positions: HHI 1/4, effective number 4. */
+    double equal[4] = {7.0, 7.0, 7.0, 7.0};
+    CHECK_STATUS(pr_concentration(equal, 4, NULL, &hhi, &eff), PR_OK);
+    CHECK_CLOSE(hhi, 0.25);
+    CHECK_CLOSE(eff, 4.0);
+
+    /* Everything in one position, including when the others are zero. */
+    double single[3] = {0.0, 125.0, 0.0};
+    CHECK_STATUS(pr_concentration(single, 3, weights, &hhi, &eff), PR_OK);
+    CHECK_CLOSE(hhi, 1.0);
+    CHECK_CLOSE(eff, 1.0);
+    CHECK(weights[0] == 0.0 && weights[1] == 1.0);
+
+    /* Weights may be written over the input. */
+    double in_place[2] = {1.0, 3.0};
+    CHECK_STATUS(pr_concentration(in_place, 2, in_place, &hhi, &eff), PR_OK);
+    CHECK_CLOSE(in_place[0], 0.25);
+    CHECK_CLOSE(in_place[1], 0.75);
+    CHECK_CLOSE(hhi, 0.625);
+
+    /* Errors */
+    double negative[2] = {10.0, -1.0};
+    double zeros[2] = {0.0, 0.0};
+    double not_finite[2] = {10.0, NAN};
+    CHECK_STATUS(pr_concentration(NULL, 2, NULL, &hhi, &eff), PR_ERR_NULL_POINTER);
+    CHECK_STATUS(pr_concentration(values, 3, NULL, NULL, &eff), PR_ERR_NULL_POINTER);
+    CHECK_STATUS(pr_concentration(values, 3, NULL, &hhi, NULL), PR_ERR_NULL_POINTER);
+    CHECK_STATUS(pr_concentration(values, 0, NULL, &hhi, &eff), PR_ERR_INVALID_ARGUMENT);
+    CHECK_STATUS(pr_concentration(negative, 2, NULL, &hhi, &eff), PR_ERR_INVALID_ARGUMENT);
+    CHECK_STATUS(pr_concentration(zeros, 2, NULL, &hhi, &eff), PR_ERR_INVALID_ARGUMENT);
+    CHECK_STATUS(pr_concentration(not_finite, 2, NULL, &hhi, &eff), PR_ERR_INVALID_ARGUMENT);
+}
+
 int main(void)
 {
     test_hand_cases();
     test_sample_data();
     test_identities();
+    test_concentration();
     test_errors();
 
     printf("\n%d checks, %d failed\n", g_checks, g_failures);

@@ -117,6 +117,24 @@ export function normalizeWeights(weights) {
 }
 
 /**
+ * Position weights and concentration from position values (for example
+ * market values). Values must be >= 0 with a positive total.
+ * @returns {Promise<{weights: number[], hhi: number, effectiveN: number}>}
+ */
+export function concentration(values) {
+  return withWorkspace((ws, e) => {
+    const n = values.length;
+    const valuesPtr = ws.alloc(n);
+    const weightsPtr = ws.alloc(n);
+    const hhiPtr = ws.alloc(1);
+    const effPtr = ws.alloc(1);
+    ws.write(valuesPtr, values);
+    ws.check('Concentration', e._pr_concentration(valuesPtr, n, weightsPtr, hhiPtr, effPtr));
+    return { weights: ws.read(weightsPtr, n), hhi: ws.readOne(hhiPtr), effectiveN: ws.readOne(effPtr) };
+  });
+}
+
+/**
  * Runs every risk calculation.
  *
  * @param {object} input

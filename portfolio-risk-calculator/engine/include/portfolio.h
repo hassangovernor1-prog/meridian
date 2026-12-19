@@ -59,4 +59,20 @@ pr_status pr_annualized_volatility(double daily_variance, double *volatility);
 pr_status pr_sharpe_ratio(double mean_daily_return, double annual_volatility, double rf_annual,
                           double *sharpe);
 
+/*
+ * Concentration of a portfolio, from the value of each position (for example
+ * market values in dollars). Every value must be finite and >= 0, and at
+ * least one must be greater than 0.
+ *
+ * weights:     output, n values: weights[i] = values[i] / sum of values.
+ *              May be NULL if not needed, or the same array as `values`.
+ * hhi:         Herfindahl-Hirschman index, the sum of squared weights. It is
+ *              1/n when all positions are equal and 1 when one position holds
+ *              everything.
+ * effective_n: 1 / hhi, the number of equal-sized positions that would have
+ *              the same concentration.
+ */
+pr_status pr_concentration(const double *values, size_t n, double *weights, double *hhi,
+                           double *effective_n);
+
 #endif /* PR_PORTFOLIO_H */

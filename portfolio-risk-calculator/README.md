@@ -1,44 +1,34 @@
-# Portfolio Risk Calculator
+# Meridian
 
-An educational website that measures the historical risk of a stock portfolio. All financial calculations are written in C and compiled to WebAssembly, so they run in the visitor's browser. The interface is built with React.
+Portfolio tracking, risk analysis and strategy research. Financial statistics are calculated by a C engine compiled to WebAssembly, so they run in your browser. The interface is React with Tailwind CSS.
 
-**Not investment advice.** Results describe past data only.
+**Not investment advice.** Historical results describe the past and don't predict future returns.
 
-## What it calculates
+**Status:** Phase 1 of 4 is built. See [docs/MILESTONES.md](docs/MILESTONES.md).
 
-For the selected stocks and weights, using daily split- and dividend-adjusted closing prices:
+## What works today
 
-- Daily simple returns and cumulative returns
-- Mean daily return, sample variance and sample standard deviation (N − 1) for each stock
-- Covariance and correlation matrices
-- Daily portfolio returns, portfolio variance (wᵀΣw) and annualized volatility (√252)
-- Annualized mean return (252 × daily mean)
-- Sharpe ratio, when a risk-free rate is given
+| Section | What it does |
+|---|---|
+| Overview | Total value, invested capital, cash, total P/L and return, allocation, capital over time, recent transactions, watchlist |
+| Markets | Watchlist. Quotes and price charts arrive in Phase 2. |
+| My Portfolio | Several portfolios; record deposits, withdrawals, buys, sells, dividends and interest; FIFO cost basis; realized and unrealized P/L; targets and drift; concentration |
+| Strategy Lab | Your current invested-versus-cash split. Backtests and optimization arrive in Phases 3 and 4. |
+| Research & Backtesting | Historical risk analysis: returns, volatility, covariance, correlation, Sharpe ratio |
 
-The formulas are in [docs/DATA_SPECIFICATION.md](docs/DATA_SPECIFICATION.md#7-calculation-definitions). The main assumption is that weights stay constant, which means the portfolio is rebalanced every day.
+Every figure says where its data came from: manual price, demo, fictional sample, or (from Phase 2) live, delayed or historical market data. Figures that need data Meridian doesn't have yet are shown as unavailable, with the reason. Nothing is filled in with made-up numbers.
 
-## How it works
+**Your data stays in your browser.** There are no accounts yet. Portfolios are saved in this browser only; use **Local profile → Export backup** to keep a copy. The design for real accounts is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#5-saved-data-and-accounts).
 
-```
-Twelve Data ──► api/history.js ──► frontend/src/data ──► frontend/src/engine ──► C engine (WebAssembly)
-               (server, holds      (aligns dates,        (copies arrays in       (all the math)
-                the API key)        checks prices)        and out)
-```
+## How the numbers are calculated
 
-The browser sends only ticker symbols to the server. The portfolio weights and results never leave the browser. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-
-## Requirements
-
-| Tool | Needed for | Version used |
-|---|---|---|
-| Node.js | Everything | 22 or newer (tested on 24) |
-| gcc | C unit tests and the command-line tool | 16.2 (MSYS2 UCRT64 on Windows) |
-| Python | Only to regenerate the test reference values | 3.10 or newer |
-| Emscripten (emsdk) | Only to rebuild the WebAssembly engine after changing C code | latest |
-
-The compiled engine, `frontend/src/engine/generated/pr_engine.mjs`, is committed. You only need Emscripten if you change the C code.
+- Portfolio accounting (FIFO, P/L, returns): [DATA_SPECIFICATION.md section 10](docs/DATA_SPECIFICATION.md#10-portfolio-accounting), also explained inside the app.
+- Risk statistics (returns, variance N − 1, covariance, √252 annualization, Sharpe): [section 7](docs/DATA_SPECIFICATION.md#7-calculation-definitions).
+- Concentration: the C function `pr_concentration` returns each holding's weight, the Herfindahl index and the effective number of holdings.
 
 ## Run it locally
+
+Needs Node.js 22 or newer.
 
 ```
 cd portfolio-risk-calculator/frontend
@@ -46,9 +36,9 @@ npm install
 npm run dev
 ```
 
-Open the address Vite prints, usually http://localhost:5173. The fictional sample data works straight away.
+Open the address Vite prints, usually http://localhost:5173. To try it without entering anything, open **Local profile → Add demo portfolio**. Its tickers (DEMO-A to DEMO-D), transactions and prices are fictional.
 
-To use live data, copy `api/.env.example` to `api/.env`, put your Twelve Data key in it, and restart `npm run dev`. `api/.env` is git-ignored.
+For historical market data in the risk analyzer, copy `api/.env.example` to `api/.env`, add a Twelve Data key, and restart `npm run dev`. `api/.env` is git-ignored.
 
 ## Test
 
@@ -58,74 +48,35 @@ From `portfolio-risk-calculator/`:
 npm test
 ```
 
-This runs four groups of tests:
-
-| Command | What it checks |
+| Suite | What it checks |
 |---|---|
-| `npm run test:engine` | The C engine against hand-calculated values, exact-fraction reference values, mathematical identities and every error code |
-| `npm run test:data` | CSV parsing, date alignment and missing-data rules |
-| `npm run test:integration` | The data API with a fake provider, and that the WebAssembly engine matches the native gcc build to 1e-12 |
-
-## Command-line report
-
-```
-node engine/build.mjs cli
-engine/build/risk_cli data/sample/fictional_prices.csv 40,30,30 0.04
-```
-
-Weights are percentages in the CSV's column order. The last argument is an optional risk-free rate as a decimal. Add `--json` for machine-readable output.
+| `npm run test:engine` | C engine: hand-checkable cases, exact-fraction reference values, identities, every error code (gcc required) |
+| `npm run test:data` | FIFO accounting and valuation, saved-data validation and actions, CSV parsing and date alignment |
+| `npm run test:integration` | Data API with a fake provider; WebAssembly matches native C within 1e-12 |
 
 ## After changing C code
 
 ```
-node engine/build.mjs test     # unit tests
-node engine/build.mjs wasm     # rebuild the browser engine (needs emsdk)
+node engine/build.mjs test     # C unit tests (gcc)
+node engine/build.mjs wasm     # rebuild the browser engine (Emscripten)
 npm test                       # confirm WebAssembly still matches native
 ```
 
-Commit the rebuilt `frontend/src/engine/generated/pr_engine.mjs` together with the C change.
-
-If you change the sample data, regenerate the test reference values with `python engine/tests/reference/expected_values.py`.
+Commit the rebuilt `frontend/src/engine/generated/pr_engine.mjs` with the C change. If the sample data changes, regenerate the reference values with `python engine/tests/reference/expected_values.py`.
 
 ## Deploy (Vercel)
 
-1. Import the GitHub repository in Vercel.
-2. Set **Root Directory** to `portfolio-risk-calculator`. The build settings come from `vercel.json`.
-3. Under **Environment Variables**, add `MARKET_DATA_API_KEY` with your Twelve Data key. Never put the key in code.
-4. Deploy.
-
-Before making the site public, get written confirmation from Twelve Data that the planned use is allowed. See [docs/DATA_PROVIDERS.md](docs/DATA_PROVIDERS.md).
-
-## Layout
-
-```
-engine/
-  include/      Public C headers
-  src/          C engine (no I/O, no allocation; compiled to WebAssembly)
-  tests/        C unit tests and generated reference values
-  tools/        Native-only CSV loader and command-line report
-  build.mjs     Build script for tests, CLI and WebAssembly
-api/            Serverless function that fetches market data
-frontend/src/
-  data/         CSV parsing, validation and date alignment
-  engine/       WebAssembly wrapper (and the compiled engine)
-  components/   Form, tables and notices
-  charts/       Charts
-  pages/        The analyzer page
-tests/          API and WebAssembly-vs-native tests
-data/sample/    Fictional test prices
-docs/           Specification, architecture, provider comparison, milestones
-```
+1. Import the repository in Vercel and set **Root Directory** to `portfolio-risk-calculator`. Build settings, the page-route rewrite and security headers come from `vercel.json`.
+2. Add `MARKET_DATA_API_KEY` under **Environment Variables**. Never put the key in code.
+3. Before making the site public, get written confirmation from Twelve Data that the planned use is allowed ([docs/DATA_PROVIDERS.md](docs/DATA_PROVIDERS.md)).
 
 ## Documents
 
 | Document | Contents |
 |---|---|
-| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the parts connect, and the rules that keep the C engine separate |
-| [DATA_SPECIFICATION.md](docs/DATA_SPECIFICATION.md) | Data formats, missing-data rules, calculation definitions, assumptions |
-| [DATA_PROVIDERS.md](docs/DATA_PROVIDERS.md) | Market data provider comparison and recommendation |
-| [MILESTONES.md](docs/MILESTONES.md) | What's done and what's left |
+| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the parts connect, boundaries, saved data and the accounts design, decisions |
+| [DATA_SPECIFICATION.md](docs/DATA_SPECIFICATION.md) | Data formats, missing-data rules, calculation and accounting definitions |
+| [DATA_PROVIDERS.md](docs/DATA_PROVIDERS.md) | Market data provider comparison |
+| [MILESTONES.md](docs/MILESTONES.md) | Roadmap: what's done and what's next |
 
-## Data
-
-The only data in this repository is `data/sample/fictional_prices.csv`. Its prices are invented for testing and are labeled as fictional inside the file and on the website.
+The folder is still named `portfolio-risk-calculator` so existing paths and the Vercel setup instructions keep working.

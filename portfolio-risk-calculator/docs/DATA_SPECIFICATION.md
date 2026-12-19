@@ -1,6 +1,6 @@
 # Data Specification
 
-**Status:** Approved and implemented. **Last updated:** 2026-12-18.
+**Status:** Approved and implemented; section 10 added for Meridian Phase 1. **Last updated:** 2026-12-18.
 
 This document defines the data the project uses, its format at each stage, and the rules for missing or invalid data. Section 7 defines every calculation. The C engine and its tests must match those definitions.
 
@@ -225,3 +225,70 @@ $\bar{r}_p$ is the mean of $r_{p,t}$, and $r_f$ is `rf_annual`. Undefined when $
 - Never fabricate, fill or smooth historical prices.
 - Fictional data lives only in `data/sample/`, is labeled inside each file, and sets `is_fictional: true`. The UI shows a "Fictional sample data" banner whenever it's in use.
 - Every result shows its data source, retrieval time and effective date range.
+
+## 10. Portfolio accounting
+
+Implemented in `frontend/src/portfolio/ledger.js` and `valuation.js`, and tested in `portfolio.test.js`.
+
+### Transactions
+
+| Type | Fields | Cash change |
+|---|---|---|
+| Deposit | amount | + amount |
+| Withdrawal | amount | − amount |
+| Buy | ticker, shares, price, fee | − (shares × price + fee) |
+| Sell | ticker, shares, price, fee | + (shares × price − fee) |
+| Dividend | ticker, amount | + amount |
+| Interest | amount | + amount |
+
+Every transaction has a date (`YYYY-MM-DD`, not in the future) and an entry number. Transactions apply in date order, and those on the same date apply in the order they were entered. Amounts, shares and prices must be greater than 0; fees must be 0 or more.
+
+### Rules
+
+- Cash can never be negative. A buy or withdrawal that would need more cash than was available on its date is rejected. The form can optionally record a deposit for exactly the shortfall, rounded up to the cent, dated the same day and applied just before the buy.
+- A sale can't be larger than the shares held on its date.
+- A sell fee can't be larger than the sale value.
+- Deleting a transaction is refused if a later transaction would then break a rule.
+
+### Cost basis (FIFO)
+
+Each buy creates a lot with cost per share = (shares × price + fee) / shares. A sale removes shares from the oldest lots first.
+
+- Cost removed = Σ (shares taken from lot × lot cost per share)
+- Realized P/L of the sale = (shares × price − fee) − cost removed
+- Cost basis of a position = Σ over remaining lots of shares × cost per share
+- Average cost = cost basis / shares held (display only)
+
+### Valuation
+
+With a price P for each open position:
+
+- Market value = shares × P
+- Unrealized P/L = market value − cost basis, and unrealized return = unrealized P/L / cost basis
+- Net contributions = deposits − withdrawals
+- Total value = cash + Σ market values
+- Total P/L = total value − net contributions = unrealized P/L + realized P/L + dividends + interest
+- Total return = total P/L / net contributions (only when net contributions > 0)
+
+Total return is a simple return. It ignores when money was added, so a large recent deposit lowers it. A time-weighted return needs a daily value history and is added with market data.
+
+If any open position has no price, total value, unrealized P/L, total P/L and total return are not shown, rather than treating the missing price as zero. Allocation weights then use cost basis instead of market value, and the screen says so.
+
+### Allocation and concentration
+
+Computed by `pr_concentration` in the C engine from position values (market values when every holding has a price, cost basis otherwise):
+
+- Weight of holding i: wᵢ = valueᵢ / Σ values
+- Herfindahl-Hirschman index: HHI = Σ wᵢ², over invested holdings only (cash excluded)
+- Effective number of holdings = 1 / HHI
+
+Cash share = cash / (cash + Σ values). Target weights are percentages per ticker that add up to at most 100%; the rest is the cash target. Drift = actual weight − target weight, in percentage points.
+
+### Prices
+
+| Source | Meaning | Label |
+|---|---|---|
+| `manual` | Typed in by the user, with the date it applies to | "Manual price" |
+| `demo` | Invented for the demo portfolio | "Demo · fictional" |
+
+The demo portfolio uses tickers that don't exist (`DEMO-A` to `DEMO-D`), so its prices can't be confused with real market data.

@@ -2,9 +2,10 @@ import { CartesianGrid, Legend, Line, LineChart, Tooltip, XAxis, YAxis } from 'r
 
 import { percent } from '../components/format.js';
 import { PORTFOLIO_COLOR, assetColor } from './colors.js';
+import { animation, axisLine, axisTick, gridStroke, legendStyle, tooltipStyle } from './theme.js';
 
 /** Growth of each stock and the portfolio. Every value comes from the C engine. */
-export default function CumulativeReturnsChart({ dates, analysis }) {
+export default function CumulativeReturnsChart({ dates, analysis, height = 320 }) {
   const { assets, portfolio } = analysis;
   // Return t covers dates[t] to dates[t + 1], so it is plotted at dates[t + 1].
   const data = dates.slice(1).map((date, t) => {
@@ -12,44 +13,18 @@ export default function CumulativeReturnsChart({ dates, analysis }) {
     for (const a of assets) point[a.ticker] = a.cumulativeReturns[t];
     return point;
   });
-  const showDots = data.length <= 30;
-
+  const dots = data.length <= 30 ? { r: 2 } : false;
   return (
-    <section className="card" aria-labelledby="growth-title">
-      <h2 id="growth-title">Cumulative return since {dates[0]}</h2>
-      <LineChart
-        responsive
-        style={{ width: '100%', height: 340 }}
-        data={data}
-        margin={{ top: 8, right: 16, bottom: 8, left: 8 }}
-        accessibilityLayer
-      >
-        <CartesianGrid strokeDasharray="3 3" />
-        <XAxis dataKey="date" minTickGap={24} />
-        <YAxis tickFormatter={(v) => percent(v, 0)} width={56} />
-        <Tooltip formatter={(value) => percent(value)} />
-        <Legend />
-        {assets.map((a, i) => (
-          <Line
-            key={a.ticker}
-            type="linear"
-            dataKey={a.ticker}
-            stroke={assetColor(i)}
-            strokeWidth={1.5}
-            dot={showDots}
-            isAnimationActive={false}
-          />
-        ))}
-        <Line
-          type="linear"
-          dataKey="Portfolio"
-          stroke={PORTFOLIO_COLOR}
-          strokeWidth={3}
-          dot={showDots}
-          isAnimationActive={false}
-        />
-      </LineChart>
-      <p className="hint">The portfolio line assumes the weights are restored every day.</p>
-    </section>
+    <LineChart responsive style={{ width: '100%', height }} data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }} accessibilityLayer>
+      <CartesianGrid stroke={gridStroke} vertical={false} />
+      <XAxis dataKey="date" tick={axisTick} axisLine={axisLine} tickLine={false} minTickGap={28} />
+      <YAxis tick={axisTick} axisLine={false} tickLine={false} tickFormatter={(v) => percent(v, 0)} width={48} />
+      <Tooltip {...tooltipStyle} formatter={(value) => percent(value)} />
+      <Legend wrapperStyle={legendStyle} iconSize={10} />
+      {assets.map((a, i) => (
+        <Line key={a.ticker} type="linear" dataKey={a.ticker} stroke={assetColor(i)} strokeWidth={1.5} dot={dots} {...animation()} />
+      ))}
+      <Line type="linear" dataKey="Portfolio" stroke={PORTFOLIO_COLOR} strokeWidth={2.5} dot={dots} {...animation()} />
+    </LineChart>
   );
 }

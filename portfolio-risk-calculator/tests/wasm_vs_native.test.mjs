@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 import { alignSeries } from '../frontend/src/data/align.js';
 import { parsePriceCsv } from '../frontend/src/data/csv.js';
-import { analyzePortfolio, normalizeWeights, validateWeights } from '../frontend/src/engine/riskEngine.js';
+import { analyzePortfolio, concentration, normalizeWeights, validateWeights } from '../frontend/src/engine/riskEngine.js';
 
 const root = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const CSV = root('data/sample/fictional_prices.csv');
@@ -76,4 +76,14 @@ test('WebAssembly reports engine errors instead of returning bad numbers', async
   assert.equal(flat.correlation, null);
   assert.equal(flat.portfolio.sharpeRatio, null);
   assert.match(flat.portfolio.sharpeNote, /zero variance/);
+});
+
+test('WebAssembly concentration matches hand-worked values', async () => {
+  // 50 / 30 / 20: weights 0.5, 0.3, 0.2; HHI 0.25 + 0.09 + 0.04 = 0.38.
+  const r = await concentration([50, 30, 20]);
+  r.weights.forEach((w, i) => assertClose(w, [0.5, 0.3, 0.2][i], `weight ${i}`));
+  assertClose(r.hhi, 0.38, 'HHI');
+  assertClose(r.effectiveN, 1 / 0.38, 'effective N');
+  await assert.rejects(concentration([10, -1]), /Concentration/);
+  await assert.rejects(concentration([0, 0]), /Concentration/);
 });

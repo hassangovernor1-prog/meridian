@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
+import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
@@ -32,7 +33,7 @@ function devApi() {
 }
 
 export default defineConfig({
-  plugins: [react(), devApi()],
+  plugins: [react(), tailwindcss(), devApi()],
   server: {
     // Lets the app import the sample CSV from ../data.
     fs: { allow: ['..'] },

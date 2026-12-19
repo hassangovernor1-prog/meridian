@@ -23,6 +23,7 @@ A provider must meet all of these:
 | Public display | Not confirmed. The Terms of Service are a PDF and weren't reviewed for this comparison. Read them before using the data publicly. | Individual plans are for personal or internal use. Educational projects and student apps are listed as acceptable, but redistribution and commercial display to third parties aren't allowed. Public display requires attribution. The usage article doesn't name the free Basic plan. | The yfinance README says the Yahoo API is intended for personal use only. Yahoo can change or shut off the endpoints at any time. |
 | Cheapest paid plan | About $49.99/month (third-party listing) | Grow plan from $29/month | None |
 | Educational or non-profit access | "Unlimited API requests for verified open-source or educational projects." It doesn't say whether premium functions are included. | Free access to all plans for eligible non-profit organisations | None |
+| Company profiles | Not checked | `/profile` needs the Grow plan or higher (checked 2026-12-18) | Only through unofficial endpoints |
 
 ## Recommendation
 
@@ -56,6 +57,7 @@ Yahoo Finance isn't recommended. It's fine for personal spot checks, but don't b
 - Alpha Vantage API documentation (`TIME_SERIES_DAILY`, `TIME_SERIES_DAILY_ADJUSTED`, `outputsize`): https://www.alphavantage.co/documentation/
 - Alpha Vantage pricing, third-party listing: https://apis.io/plans/alpha-vantage/alpha-vantage-plans-pricing/
 - Twelve Data plans and Basic limits: https://support.twelvedata.com/en/articles/5335783-trial
+- Twelve Data credits and plan-specific endpoints (`/profile` needs Grow): https://support.twelvedata.com/en/articles/5615854-credits
 - Twelve Data commercial and personal usage: https://support.twelvedata.com/en/articles/5332349-commercial-and-personal-usage
 - Twelve Data attribution guidelines: https://support.twelvedata.com/en/articles/12647398-attribution-guidelines-for-using-twelve-data
 - Twelve Data non-profit access: https://support.twelvedata.com/en/articles/11116616-non-profit-organisation-subscription

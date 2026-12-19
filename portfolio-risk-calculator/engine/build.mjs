@@ -44,6 +44,7 @@ const WASM_EXPORTS = [
   'pr_annualized_mean_return',
   'pr_annualized_volatility',
   'pr_sharpe_ratio',
+  'pr_concentration',
 ];
 const WASM_OUT = join(ROOT, 'frontend', 'src', 'engine', 'generated', 'pr_engine.mjs');
 

@@ -141,3 +141,37 @@ pr_status pr_sharpe_ratio(double mean_daily_return, double annual_volatility, do
     *sharpe = ((double)PR_TRADING_DAYS * mean_daily_return - rf_annual) / annual_volatility;
     return PR_OK;
 }
+
+pr_status pr_concentration(const double *values, size_t n, double *weights, double *hhi,
+                           double *effective_n)
+{
+    if (values == NULL || hhi == NULL || effective_n == NULL) {
+        return PR_ERR_NULL_POINTER;
+    }
+    if (n == 0) {
+        return PR_ERR_INVALID_ARGUMENT;
+    }
+
+    double total = 0.0;
+    for (size_t i = 0; i < n; i++) {
+        if (!isfinite(values[i]) || values[i] < 0.0) {
+            return PR_ERR_INVALID_ARGUMENT;
+        }
+        total += values[i];
+    }
+    if (!(total > 0.0) || !isfinite(total)) {
+        return PR_ERR_INVALID_ARGUMENT;
+    }
+
+    double sum_sq = 0.0;
+    for (size_t i = 0; i < n; i++) {
+        double w = values[i] / total;
+        sum_sq += w * w;
+        if (weights != NULL) {
+            weights[i] = w;
+        }
+    }
+    *hhi = sum_sq;
+    *effective_n = 1.0 / sum_sq;
+    return PR_OK;
+}
