@@ -21,9 +21,9 @@ export default function PriceDialog({ portfolio, ticker, onClose }) {
     setError(null);
   }, [ticker]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const save = (event) => {
+  const save = async (event) => {
     event.preventDefault();
-    const result = run((s) => setManualPrice(s, portfolio.id, ticker, { price: price.trim() === '' ? Number.NaN : Number(price), asOf }));
+    const result = await run((s) => setManualPrice(s, portfolio.id, ticker, { price: price.trim() === '' ? Number.NaN : Number(price), asOf }));
     if (result.ok) onClose();
     else setError(result.error);
   };
@@ -48,9 +48,10 @@ export default function PriceDialog({ portfolio, ticker, onClose }) {
           <Button
             variant="ghost"
             disabled={!mark}
-            onClick={() => {
-              run((s) => clearPrice(s, portfolio.id, ticker));
-              onClose();
+            onClick={async () => {
+              const result = await run((s) => clearPrice(s, portfolio.id, ticker));
+              if (result.ok) onClose();
+              else setError(result.error);
             }}
           >
             Remove price

@@ -1,14 +1,14 @@
 // Shared Recharts styling for the dark theme.
-export const axisTick = { fill: '#8f9bb0', fontSize: 11 };
-export const axisLine = { stroke: '#2b3852' };
-export const gridStroke = '#1c2638';
+export const axisTick = { fill: '#8b90a0', fontSize: 11 };
+export const axisLine = { stroke: '#2f3545' };
+export const gridStroke = '#232836';
 export const tooltipStyle = {
-  contentStyle: { background: '#131c2e', border: '1px solid #2b3852', borderRadius: 6, fontSize: 12, color: '#e6ebf2' },
-  labelStyle: { color: '#8f9bb0', marginBottom: 4 },
-  itemStyle: { color: '#e6ebf2', padding: 0 },
-  cursor: { stroke: '#2b3852' },
+  contentStyle: { background: '#1c2130', border: '1px solid #2f3545', borderRadius: 6, fontSize: 12, color: '#d1d4dc' },
+  labelStyle: { color: '#8b90a0', marginBottom: 4 },
+  itemStyle: { color: '#d1d4dc', padding: 0 },
+  cursor: { stroke: '#2f3545' },
 };
-export const legendStyle = { fontSize: 12, color: '#8f9bb0' };
+export const legendStyle = { fontSize: 12, color: '#8b90a0' };
 
 /** Short animations, and none when the user prefers reduced motion. */
 export const animation = () => {

@@ -136,7 +136,7 @@ test('device store saves, loads and keeps unreadable data instead of deleting it
   assert.deepEqual((await store.load()).state, emptyState());
 
   const { state } = actions.createPortfolio(emptyState(), 'Saved', NOW);
-  await store.save(state);
+  await store.save(null, state);
   assert.deepEqual((await store.load()).state, state);
 
   storage.setItem(STORAGE_KEY, '{broken');

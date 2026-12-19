@@ -24,6 +24,7 @@ export default function TransactionForm({ portfolio, heldTickers, prefill }) {
   const [fields, setFields] = useState(EMPTY);
   const [fund, setFund] = useState(false);
   const [message, setMessage] = useState(null);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!prefill) return;
@@ -42,13 +43,15 @@ export default function TransactionForm({ portfolio, heldTickers, prefill }) {
   if (IS_TRADE.has(type) && shares > 0 && price > 0 && fee >= 0) cashChange = type === 'BUY' ? -(shares * price + fee) : shares * price - fee;
   else if (!IS_TRADE.has(type) && amount > 0) cashChange = type === 'WITHDRAWAL' ? -amount : amount;
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
     const input = { type, date, note: fields.note };
     if (NEEDS_TICKER.has(type)) input.ticker = fields.ticker;
     if (IS_TRADE.has(type)) Object.assign(input, { shares, price, fee });
     else input.amount = amount;
-    const result = run((s) => addTransaction(s, portfolio.id, input, { fundWithDeposit: fund && type === 'BUY' }));
+    setBusy(true);
+    const result = await run((s) => addTransaction(s, portfolio.id, input, { fundWithDeposit: fund && type === 'BUY' }));
+    setBusy(false);
     if (result.ok) {
       setMessage({ tone: 'success', text: `${TYPE_LABELS[type]} recorded.` });
       setFields((f) => ({ ...EMPTY, ticker: IS_TRADE.has(type) || type === 'DIVIDEND' ? f.ticker : '' }));
@@ -135,7 +138,7 @@ export default function TransactionForm({ portfolio, heldTickers, prefill }) {
         <div className="text-xs text-muted">
           Cash change <span className={cx('num ml-1 font-medium', tone(cashChange))}>{cashChange === null ? money(null) : signedMoney(cashChange)}</span>
         </div>
-        <Button type="submit" variant="primary">
+        <Button type="submit" variant="primary" disabled={busy}>
           Record {TYPE_LABELS[type].toLowerCase()}
         </Button>
       </div>

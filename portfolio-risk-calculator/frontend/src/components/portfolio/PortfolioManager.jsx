@@ -3,12 +3,14 @@ import { useState } from 'react';
 
 import { createPortfolio, deletePortfolio, renamePortfolio, setActivePortfolio } from '../../state/actions.js';
 import { useMeridian } from '../../state/MeridianProvider.jsx';
+import { useToast } from '../ui/Toasts.jsx';
 import Dialog from '../ui/Dialog.jsx';
 import { Button, Field, Notice, Select, TextInput } from '../ui/primitives.jsx';
 
 /** Switch, create, rename and delete portfolios. */
 export default function PortfolioManager() {
   const { state, activePortfolio, run } = useMeridian();
+  const toast = useToast();
   const [mode, setMode] = useState(null); // 'create' | 'rename' | 'delete'
   const [name, setName] = useState('');
   const [error, setError] = useState(null);
@@ -18,16 +20,16 @@ export default function PortfolioManager() {
     setName(next === 'rename' ? activePortfolio.name : '');
     setError(null);
   };
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault();
-    const result = mode === 'create' ? run((s) => createPortfolio(s, name)) : run((s) => renamePortfolio(s, activePortfolio.id, name));
+    const result = await (mode === 'create' ? run((s) => createPortfolio(s, name)) : run((s) => renamePortfolio(s, activePortfolio.id, name)));
     if (result.ok) setMode(null);
     else setError(result.error);
   };
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Select aria-label="Portfolio" value={state.activePortfolioId ?? ''} onChange={(e) => run((s) => setActivePortfolio(s, e.target.value))} className="w-56!">
+      <Select aria-label="Portfolio" value={state.activePortfolioId ?? ''} onChange={(e) => { const id = e.target.value; run((s) => setActivePortfolio(s, id)); }} className="w-56!">
         {state.portfolios.map((p) => (
           <option key={p.id} value={p.id}>{p.name}</option>
         ))}
@@ -55,7 +57,7 @@ export default function PortfolioManager() {
         </p>
         <div className="mt-4 flex justify-end gap-2">
           <Button onClick={() => setMode(null)}>Cancel</Button>
-          <Button variant="danger" onClick={() => { run((s) => deletePortfolio(s, activePortfolio.id)); setMode(null); }}>Delete portfolio</Button>
+          <Button variant="danger" onClick={async () => { const id = activePortfolio.id; setMode(null); const r = await run((s) => deletePortfolio(s, id)); if (!r.ok) toast.error(r.error); }}>Delete portfolio</Button>
         </div>
       </Dialog>
     </div>

@@ -26,7 +26,7 @@ export default function StrategyLabPage() {
             </div>
           ) : (
             <p className="text-sm text-muted">
-              <Link to="/portfolio" className="text-accent hover:underline">Create a portfolio</Link> to see your current invested-versus-cash split.
+              <Link to="/portfolio" className="text-link hover:underline">Create a portfolio</Link> to see your current invested-versus-cash split.
             </p>
           )}
         </Panel>

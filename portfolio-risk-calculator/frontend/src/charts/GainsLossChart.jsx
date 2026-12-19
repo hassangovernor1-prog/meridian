@@ -13,8 +13,8 @@ export default function GainsLossChart({ rows }) {
       <CartesianGrid stroke={gridStroke} horizontal={false} />
       <XAxis type="number" tick={axisTick} axisLine={axisLine} tickLine={false} tickFormatter={compactMoney} />
       <YAxis type="category" dataKey="ticker" tick={axisTick} axisLine={false} tickLine={false} width={64} />
-      <ReferenceLine x={0} stroke="#2b3852" />
-      <Tooltip {...tooltipStyle} cursor={{ fill: '#131c2e' }} formatter={(v) => [signedMoney(v), 'Total P/L']} />
+      <ReferenceLine x={0} stroke="#2f3545" />
+      <Tooltip {...tooltipStyle} cursor={{ fill: '#1c2130' }} formatter={(v) => [signedMoney(v), 'Total P/L']} />
       <Bar dataKey="value" radius={2} barSize={16} {...animation()} />
     </BarChart>
   );

@@ -6,7 +6,7 @@ import { cx } from './primitives.jsx';
 const KINDS = {
   live: { label: 'Live', className: 'border-gain/40 text-gain', dot: 'bg-gain' },
   delayed: { label: 'Delayed', className: 'border-warn/40 text-warn', dot: 'bg-warn' },
-  historical: { label: 'Historical', className: 'border-accent/40 text-accent', dot: 'bg-accent' },
+  historical: { label: 'Historical', className: 'border-link/40 text-link', dot: 'bg-link' },
   simulated: { label: 'Simulated', className: 'border-violet-400/40 text-violet-300', dot: 'bg-violet-400' },
   manual: { label: 'Manual price', className: 'border-line-strong text-muted', dot: 'bg-muted' },
   demo: { label: 'Demo · fictional', className: 'border-warn/50 bg-warn/10 text-warn', dot: 'bg-warn' },

@@ -1,3 +1,6 @@
+import { motion } from 'motion/react';
+import { useId } from 'react';
+
 // Small building blocks shared by every section.
 
 const cx = (...parts) => parts.filter(Boolean).join(' ');
@@ -103,8 +106,9 @@ export function Select({ className, children, ...props }) {
   );
 }
 
-/** A row of tabs. `tabs` is [{ id, label }]. */
+/** A row of tabs with a sliding underline. `tabs` is [{ id, label }]. */
 export function Tabs({ tabs, value, onChange, label }) {
+  const indicatorId = useId();
   return (
     <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line [scrollbar-width:none]">
       {tabs.map((tab) => (
@@ -115,17 +119,19 @@ export function Tabs({ tabs, value, onChange, label }) {
           aria-selected={value === tab.id}
           onClick={() => onChange(tab.id)}
           className={cx(
-            '-mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-accent',
-            value === tab.id ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink',
+            'relative shrink-0 px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-accent',
+            value === tab.id ? 'text-ink' : 'text-muted hover:text-ink',
           )}
         >
           {tab.label}
+          {value === tab.id && (
+            <motion.span layoutId={indicatorId} className="absolute inset-x-0 -bottom-px h-0.5 bg-accent" transition={{ duration: 0.2, ease: 'easeOut' }} />
+          )}
         </button>
       ))}
     </div>
   );
 }
-
 export function EmptyState({ icon: Icon, title, children, actions }) {
   return (
     <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">

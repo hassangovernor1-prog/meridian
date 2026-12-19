@@ -1,20 +1,23 @@
+import { AnimatePresence, motion } from 'motion/react';
 import { Suspense, useEffect, useState } from 'react';
 
 import { navigate, usePath } from '../../app/router.jsx';
-import { DEFAULT_PATH, findRoute } from '../../app/routes.js';
+import { AUTH_PATHS, DEFAULT_PATH, findRoute } from '../../app/routes.js';
 import { useMeridian } from '../../state/MeridianProvider.jsx';
+import { PageSkeleton } from '../ui/Skeleton.jsx';
 import { Button, EmptyState, Notice } from '../ui/primitives.jsx';
+import DeviceImportBanner from './DeviceImportBanner.jsx';
 import SearchPalette from './SearchPalette.jsx';
 import { MobileNav, Sidebar } from './Sidebar.jsx';
 import TopBar from './TopBar.jsx';
 
 export default function AppShell() {
   const path = usePath();
-  const { notice, dismissNotice, saveError } = useMeridian();
+  const { notice, dismissNotice } = useMeridian();
   const [searchOpen, setSearchOpen] = useState(false);
 
   useEffect(() => {
-    if (path === '/' || path === '') navigate(DEFAULT_PATH, { replace: true });
+    if (path === '/' || path === '' || AUTH_PATHS.includes(path)) navigate(DEFAULT_PATH, { replace: true });
   }, [path]);
 
   useEffect(() => {
@@ -48,18 +51,29 @@ export default function AppShell() {
               <Button size="sm" variant="ghost" onClick={dismissNotice}>Dismiss</Button>
             </Notice>
           )}
-          {saveError && <Notice tone="error" className="mb-4">{saveError}</Notice>}
-          <Suspense fallback={<p className="text-sm text-muted">Loading…</p>}>
-            {Page ? (
-              <Page />
-            ) : (
-              path !== '/' && (
-                <EmptyState title="Page not found" actions={<Button onClick={() => navigate(DEFAULT_PATH)}>Go to Overview</Button>}>
-                  There’s no section at {path}.
-                </EmptyState>
-              )
-            )}
-          </Suspense>
+          <DeviceImportBanner />
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={route?.path ?? path}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -2 }}
+              transition={{ duration: 0.16, ease: 'easeOut' }}
+            >
+              <Suspense fallback={<PageSkeleton />}>
+                {Page ? (
+                  <Page />
+                ) : (
+                  path !== '/' &&
+                  !AUTH_PATHS.includes(path) && (
+                    <EmptyState title="Page not found" actions={<Button onClick={() => navigate(DEFAULT_PATH)}>Go to Overview</Button>}>
+                      There’s no section at {path}.
+                    </EmptyState>
+                  )
+                )}
+              </Suspense>
+            </motion.div>
+          </AnimatePresence>
         </main>
         <footer className="hidden border-t border-line px-6 py-3 text-[11px] text-faint lg:block">
           Not investment advice. Historical results describe the past and don’t predict future returns.

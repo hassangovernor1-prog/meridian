@@ -8,7 +8,7 @@
 //   kind                 'device' or 'server'
 //   label                Short description shown in the header
 //   load()               -> Promise<{ state, notice }>
-//   save(state)          -> Promise<void>
+//   save(prev, next)     -> Promise<void>; throws ConflictError if the server copy changed
 //   clear()              -> Promise<void>
 //   subscribe(onChange)  -> unsubscribe function, for changes made elsewhere
 
@@ -37,8 +37,8 @@ export function createDeviceStore(storage = globalThis.localStorage, target = gl
       }
     },
 
-    async save(state) {
-      storage.setItem(STORAGE_KEY, JSON.stringify(state));
+    async save(_previous, next) {
+      storage.setItem(STORAGE_KEY, JSON.stringify(next));
     },
 
     async clear() {

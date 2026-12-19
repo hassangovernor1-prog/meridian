@@ -12,7 +12,7 @@ export default function AllocationDonut({ slices, height = 220 }) {
     <div className="@container">
     <div className="flex flex-col items-center gap-3 @md:flex-row">
       <PieChart responsive style={{ width: '100%', maxWidth: 240, height }} accessibilityLayer>
-        <Pie data={data} dataKey="value" nameKey="name" innerRadius="58%" outerRadius="88%" paddingAngle={1} stroke="#0d1422" {...animation()} />
+        <Pie data={data} dataKey="value" nameKey="name" innerRadius="58%" outerRadius="88%" paddingAngle={1} stroke="#131722" {...animation()} />
         <Tooltip {...tooltipStyle} formatter={(value, name, item) => [`${money(value)} · ${percent(item.payload.weight, 1)}`, name]} />
       </PieChart>
       <ul className="w-full min-w-0 flex-1 space-y-1.5 text-sm">

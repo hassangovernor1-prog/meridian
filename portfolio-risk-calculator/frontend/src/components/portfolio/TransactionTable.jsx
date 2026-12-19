@@ -31,8 +31,8 @@ export default function TransactionTable({ portfolio, limit, allowDelete = true 
 
   if (rows.length === 0) return <p className="py-6 text-center text-sm text-muted">No transactions yet.</p>;
 
-  const remove = (id) => {
-    const result = run((s) => deleteTransaction(s, portfolio.id, id));
+  const remove = async (id) => {
+    const result = await run((s) => deleteTransaction(s, portfolio.id, id));
     setConfirming(null);
     setError(result.ok ? null : result.error);
   };

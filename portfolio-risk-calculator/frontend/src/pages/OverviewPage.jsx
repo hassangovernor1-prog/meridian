@@ -26,7 +26,7 @@ export default function OverviewPage() {
     );
   }
   const v = view.valuation;
-  const link = 'text-xs text-accent hover:underline';
+  const link = 'text-xs text-link hover:underline';
 
   return (
     <>
@@ -56,7 +56,7 @@ export default function OverviewPage() {
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <Panel className="lg:col-span-2" title="Capital over time" subtitle="From your transactions. Market-value performance needs daily prices." actions={<DataBadge kind="none" label="Not market value" />}>
-          {view.ledger.timeline.length > 0 ? <CapitalChart timeline={view.ledger.timeline} /> : <p className="py-10 text-center text-sm text-muted">No transactions yet.</p>}
+          {view.ledger.timeline.length > 1 ? <CapitalChart timeline={view.ledger.timeline} /> : <p className="py-10 text-center text-sm text-muted">{view.ledger.timeline.length === 0 ? 'No transactions yet.' : 'The chart appears once transactions span more than one date.'}</p>}
         </Panel>
         <Panel title="Allocation" subtitle={view.allocation ? `By ${view.allocation.basis}` : undefined} actions={<Link to="/portfolio" className={link}>Details</Link>}>
           {view.allocation?.slices.length ? <AllocationDonut slices={view.allocation.slices} height={200} /> : <p className="py-10 text-center text-sm text-muted">Nothing invested yet.</p>}

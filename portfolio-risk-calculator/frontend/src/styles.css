@@ -6,23 +6,32 @@
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
 
-  --color-canvas: #080d17;
-  --color-surface: #0d1422;
-  --color-raised: #131c2e;
-  --color-line: #1c2638;
-  --color-line-strong: #2b3852;
-  --color-ink: #e6ebf2;
-  --color-muted: #8f9bb0;
-  --color-faint: #5f6c82;
-  --color-gain: #34c47c;
-  --color-loss: #f06363;
-  --color-accent: #4c9aff;
+  --color-canvas: #0c0f16;
+  --color-surface: #131722;
+  --color-raised: #1c2130;
+  --color-line: #232836;
+  --color-line-strong: #2f3545;
+  --color-ink: #d1d4dc;
+  --color-muted: #8b90a0;
+  --color-faint: #646979;
+  --color-gain: #089981;
+  --color-loss: #f23645;
+  --color-accent: #2962ff;
+  --color-link: #6c9bff;
   --color-warn: #e3a33b;
 }
 
 @layer base {
   html {
     color-scheme: dark;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
   }
   body {
     @apply bg-canvas text-ink antialiased;

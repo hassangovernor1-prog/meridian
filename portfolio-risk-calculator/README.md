@@ -4,7 +4,7 @@ Portfolio tracking, risk analysis and strategy research. Financial statistics ar
 
 **Not investment advice.** Historical results describe the past and don't predict future returns.
 
-**Status:** Phase 1 of 4 is built. See [docs/MILESTONES.md](docs/MILESTONES.md).
+**Status:** Phase 1 (foundation and accounts) is built. See [docs/MILESTONES.md](docs/MILESTONES.md).
 
 ## What works today
 
@@ -18,7 +18,7 @@ Portfolio tracking, risk analysis and strategy research. Financial statistics ar
 
 Every figure says where its data came from: manual price, demo, fictional sample, or (from Phase 2) live, delayed or historical market data. Figures that need data Meridian doesn't have yet are shown as unavailable, with the reason. Nothing is filled in with made-up numbers.
 
-**Your data stays in your browser.** There are no accounts yet. Portfolios are saved in this browser only; use **Local profile → Export backup** to keep a copy. The design for real accounts is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#5-saved-data-and-accounts).
+**Accounts.** With Supabase configured, everyone signs in and their data is stored in Postgres, where row level security lets each user see only their own rows. Without it, Meridian runs in a labeled development mode that saves to the browser. Setup: [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
 
 ## How the numbers are calculated
 
@@ -37,6 +37,8 @@ npm run dev
 ```
 
 Open the address Vite prints, usually http://localhost:5173. To try it without entering anything, open **Local profile → Add demo portfolio**. Its tickers (DEMO-A to DEMO-D), transactions and prices are fictional.
+
+To enable accounts, copy `frontend/.env.example` to `frontend/.env.local` and fill in the Supabase URL and publishable key. Without it the app runs in development mode.
 
 For historical market data in the risk analyzer, copy `api/.env.example` to `api/.env`, add a Twelve Data key, and restart `npm run dev`. `api/.env` is git-ignored.
 
@@ -67,7 +69,7 @@ Commit the rebuilt `frontend/src/engine/generated/pr_engine.mjs` with the C chan
 ## Deploy (Vercel)
 
 1. Import the repository in Vercel and set **Root Directory** to `portfolio-risk-calculator`. Build settings, the page-route rewrite and security headers come from `vercel.json`.
-2. Add `MARKET_DATA_API_KEY` under **Environment Variables**. Never put the key in code.
+2. Add `MARKET_DATA_API_KEY`, `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` under **Environment Variables**. Never put the market data key or any Supabase secret key in code.
 3. Before making the site public, get written confirmation from Twelve Data that the planned use is allowed ([docs/DATA_PROVIDERS.md](docs/DATA_PROVIDERS.md)).
 
 ## Documents
@@ -77,6 +79,7 @@ Commit the rebuilt `frontend/src/engine/generated/pr_engine.mjs` with the C chan
 | [ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the parts connect, boundaries, saved data and the accounts design, decisions |
 | [DATA_SPECIFICATION.md](docs/DATA_SPECIFICATION.md) | Data formats, missing-data rules, calculation and accounting definitions |
 | [DATA_PROVIDERS.md](docs/DATA_PROVIDERS.md) | Market data provider comparison |
+| [SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md) | Creating the Supabase project, security rules, auth settings |
 | [MILESTONES.md](docs/MILESTONES.md) | Roadmap: what's done and what's next |
 
 The folder is still named `portfolio-risk-calculator` so existing paths and the Vercel setup instructions keep working.

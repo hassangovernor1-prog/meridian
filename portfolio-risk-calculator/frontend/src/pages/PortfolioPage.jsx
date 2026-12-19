@@ -87,7 +87,7 @@ export default function PortfolioPage() {
                 <div>
                   <h3 className="text-sm font-medium">Capital over time</h3>
                   <p className="mb-2 text-xs text-muted">From your transactions: money put in, and how much sat in cash or in shares (at cost). A market-value history needs daily prices.</p>
-                  {ledger.timeline.length > 0 ? <CapitalChart timeline={ledger.timeline} /> : <p className="py-6 text-center text-sm text-muted">No transactions yet.</p>}
+                  {ledger.timeline.length > 1 ? <CapitalChart timeline={ledger.timeline} /> : <p className="py-6 text-center text-sm text-muted">{ledger.timeline.length === 0 ? 'No transactions yet.' : 'The chart appears once transactions span more than one date.'}</p>}
                 </div>
               </div>
             )}

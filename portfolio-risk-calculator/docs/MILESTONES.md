@@ -1,56 +1,54 @@
 # Meridian Roadmap
 
-**Status:** Phase 1 built. Phases 2 to 4 not started. **Last updated:** 2026-12-18.
+**Status:** Phase 1 code complete; account mode waits on the Supabase API (see the blocker below). **Last updated:** 2026-12-18.
 
-The original risk calculator (milestones 0 to 8) is complete and lives on as the Risk analysis tool in Research & Backtesting.
+Earlier work, kept and still working: the C risk engine and its WebAssembly build, the risk analyzer, FIFO portfolio accounting, targets and concentration.
 
-## Phase 1: Product redesign (done)
+## Phase 1: Foundation and user experience
 
-- [x] Renamed to Meridian; dark terminal-style interface with Tailwind CSS
-- [x] Five sections with a sidebar (bottom bar on mobile), search (Ctrl+K) and a local profile menu
-- [x] My Portfolio: create, rename, delete portfolios; record deposits, withdrawals, buys, sells, dividends and interest
-- [x] FIFO cost basis, realized and unrealized P/L, total P/L and simple total return, with an in-app explanation
-- [x] Rules enforced on every change: no negative cash, no selling shares not held
-- [x] Target allocation, drift, and concentration (Herfindahl index, effective holdings) from a new C function, `pr_concentration`
-- [x] Manual prices, labeled as manual, until quotes are connected
-- [x] Capital-over-time and gains-vs-losses charts
-- [x] Overview dashboard; figures that need price history are shown as unavailable, with the reason
-- [x] Saved on this device with validation, unreadable-data protection, JSON export and import, and a documented design for real accounts ([ARCHITECTURE.md section 5](ARCHITECTURE.md#5-saved-data-and-accounts))
-- [x] Clearly labeled demo portfolio with fictional tickers
-- [x] Risk analyzer kept and restyled; WebAssembly results still match native C within 1e-12
+- [x] Six-section sidebar (Overview, Markets, My Portfolio, Strategy Lab, Data Explorer, Research & Backtesting), search, profile menu, portfolio selector, Settings
+- [x] TradingView-style dark theme; page, dialog, menu, tab and step transitions; loading skeletons; success and error messages; reduced-motion support
+- [x] Sign-up, sign-in, sign-out (this device or everywhere), password reset and change, persistent sessions, protected routes
+- [x] Database: tables, row level security, composite foreign keys, check constraints, versioned `save_portfolio`
+- [x] Account store with paged loading, change-only saves and conflict detection (tested against an in-memory Supabase stand-in)
+- [x] Onboarding: profile, starting capital, risk preference, first portfolio, optional real starting deposit
+- [x] Copy browser-saved portfolios into an account; backups import without replacing anything
+- [x] Labeled development mode when accounts aren't configured
+- [x] Sign-up against the real project works and the app reports the database problem honestly (checked in a browser)
+- [ ] **Blocked:** Supabase's API can't see the new tables (`PGRST205`) even though they exist with correct rules. Schema reloads didn't help; a project restart is the remaining fix. Until then, signed-in users see a clear "database isn't reachable" screen.
+- [ ] After the fix: run `npm run test:rls` against the project, and walk through sign-up → onboarding → saving → second account in a browser
+- [ ] Turn **Confirm email** back on and set up custom SMTP before launch
 
-## Phase 2: Historical data
+## Phase 2: Personal finance and markets
 
-Needs a Twelve Data API key in `api/.env` locally and in Vercel.
+- [ ] Live quote and symbol-search endpoints in `api/`, cached, labeled live, delayed or end-of-day
+- [ ] TradingView Lightweight Charts: candlesticks, line, area, volume, crosshair, zoom, 1D to max where data allows
+- [ ] SMA, EMA, RSI, MACD and Bollinger Bands from real observations, configurable
+- [ ] Multiple watchlists (tables exist), prices and daily change, open a chart from a watchlist
+- [ ] Holdings valued from quotes, manual prices kept as a labeled fallback
+- [ ] Daily portfolio value history: time-weighted return, daily P/L, volatility, Sharpe, drawdown, SPY comparison
 
-- [ ] Verify `/api/history` against the live API with a real key
-- [ ] Quote endpoint (latest price, previous close, daily change), labeled live, delayed or end-of-day, cached on the server
-- [ ] Symbol search endpoint (ticker or company name)
-- [ ] Allow any supported US ticker, not just AAPL, NVDA and MSFT, without exposing the provider quota to abuse
-- [ ] Use quotes to value holdings; keep manual prices as a fallback with their label
-- [ ] Price charts for 1 day to 5 years where the data allows
-- [ ] Daily portfolio value history from transactions and adjusted prices, then time-weighted return, daily P/L, volatility, Sharpe and maximum drawdown on the Overview
-- [ ] Comparison with SPY
-- [ ] New C functions: drawdown series and maximum drawdown, with reference tests
+## Phase 3: Data Explorer
 
-## Phase 3: Quantitative engine
+- [ ] Dataset discovery, coverage, columns, missing observations, provider and freshness
+- [ ] Interactive table of actual observations; returns and gaps
+- [ ] "Use in Backtest", with selections kept across sections
 
-- [ ] Backtester in C: weights that drift between rebalancing dates, rebalancing frequency, transaction costs, cash earning a yield
-- [ ] CAGR, Sortino and Calmar ratios in C, with exact reference values from the Python oracle
-- [ ] Invested-versus-cash sweep from 0% to 100% in steps the user chooses
-- [ ] Equity curve, drawdown chart and allocation comparison charts
-- [ ] No look-ahead: each simulated decision uses only data available on that date
+## Phase 4: Quantitative research
 
-## Phase 4: Intelligence
+- [ ] Backtester in C: drifting weights, rebalancing schedules, transaction costs, cash yield; CAGR, Sortino, Calmar, drawdown
+- [ ] Capital allocation sweep from 0% to 100% invested, with comparison charts
+- [ ] Weight optimization: efficient frontier, minimum variance, maximum Sharpe, constraints
+- [ ] Results saved to `saved_strategies` and `backtest_results`
 
-- [ ] Optimization for each objective (maximum return, minimum volatility, maximum Sharpe, minimum drawdown, growth–risk balance) under user constraints
-- [ ] Efficient frontier
-- [ ] Walk-forward validation: choose on one period, evaluate on the next
-- [ ] Recommendations, each with the finding, the math, the metrics, the historical evidence and the trade-offs
-- [ ] Monte Carlo simulation from historical return characteristics, always labeled "Simulated"
+## Phase 5: Advanced intelligence
 
-## Before a public launch
+- [ ] Monte Carlo simulation, labeled simulated
+- [ ] Recommendations with the finding, math, metrics, evidence and trade-offs
+- [ ] Walk-forward and out-of-sample validation, sensitivity analysis
 
-- [ ] Written confirmation from Twelve Data that the planned public use is allowed ([DATA_PROVIDERS.md](DATA_PROVIDERS.md))
-- [ ] Decide whether to build accounts (ARCHITECTURE.md section 5) or stay device-only
-- [ ] Deploy on Vercel with `MARKET_DATA_API_KEY` set, and confirm the key never reaches the browser
+## Phase 6: Quality and deployment
+
+- [ ] Account deletion through a server function
+- [ ] Twelve Data written permission for public use; Vercel deployment with environment variables
+- [ ] Full regression, security and responsive checks; remove remaining placeholders

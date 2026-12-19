@@ -27,13 +27,13 @@ export default function AllocationPanel({ portfolio, view }) {
 
   const actual = Object.fromEntries((allocation?.slices ?? []).filter((s) => !s.isCash).map((s) => [s.name, s.weight]));
   const draftTotal = tickers.reduce((sum, t) => sum + (Number(draft[t]) || 0), 0);
-  const save = () => {
+  const save = async () => {
     const targets = {};
     for (const t of tickers) {
       const text = (draft[t] ?? '').trim();
       if (text !== '') targets[t] = Number(text);
     }
-    const result = run((s) => setTargets(s, portfolio.id, targets));
+    const result = await run((s) => setTargets(s, portfolio.id, targets));
     setMessage(result.ok ? { tone: 'success', text: 'Targets saved.' } : { tone: 'error', text: result.error });
   };
 

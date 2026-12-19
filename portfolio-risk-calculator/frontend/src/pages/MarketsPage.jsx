@@ -14,9 +14,9 @@ export default function MarketsPage() {
   const [ticker, setTicker] = useState('');
   const [error, setError] = useState(null);
 
-  const add = (event) => {
+  const add = async (event) => {
     event.preventDefault();
-    const result = run((s) => addToWatchlist(s, ticker));
+    const result = await run((s) => addToWatchlist(s, ticker));
     if (result.ok) setTicker('');
     setError(result.ok ? null : result.error);
   };
@@ -53,7 +53,7 @@ export default function MarketsPage() {
                       <td className={`${T.td} text-faint`}>—</td>
                       <td className={`${T.td} text-muted`}>{w.addedAt ? isoDate(w.addedAt.slice(0, 10)) : '—'}</td>
                       <td className={T.td}>
-                        <button type="button" onClick={() => run((s) => removeFromWatchlist(s, w.ticker))} className="rounded p-1 text-faint hover:bg-raised hover:text-loss" aria-label={`Remove ${w.ticker}`}>
+                        <button type="button" onClick={async () => { const r = await run((s) => removeFromWatchlist(s, w.ticker)); setError(r.ok ? null : r.error); }} className="rounded p-1 text-faint hover:bg-raised hover:text-loss" aria-label={`Remove ${w.ticker}`}>
                           <Trash2 className="size-3.5" />
                         </button>
                       </td>

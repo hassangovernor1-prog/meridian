@@ -1,88 +1,126 @@
-// Holds Meridian's saved data in React and writes every change to the store.
-// Components read it with useMeridian() and change it only through run(),
-// which applies one of the functions in actions.js.
+// Holds Meridian's data in React and saves every change to the store.
+//
+// Components change data only through run(action), where action is one of
+// the pure functions in actions.js. Changes are applied one at a time, and
+// each one appears on screen only after the store has saved it. If a save
+// fails, the data is reloaded so the screen always matches what is saved.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
+import DataUnavailable from '../components/layout/DataUnavailable.jsx';
+import { PageSkeleton } from '../components/ui/Skeleton.jsx';
 import { LedgerError } from '../portfolio/ledger.js';
-import { createDeviceStore } from '../storage/deviceStore.js';
+import { ConflictError } from '../storage/supabaseStore.js';
 import { StateError, emptyState } from './schema.js';
 
 const MeridianContext = createContext(null);
-const defaultStore = createDeviceStore();
 
-export function MeridianProvider({ store = defaultStore, children }) {
+function saveFailureMessage(error) {
+  if (error instanceof ConflictError) {
+    return 'This data was changed in another tab or on another device, so Meridian loaded the latest version. Please make your change again.';
+  }
+  if (error?.name === 'QuotaExceededError') {
+    return 'This browser’s storage is full, so the change wasn’t saved. Export a backup, then delete unused portfolios.';
+  }
+  return `Your change wasn’t saved: ${error?.message ?? 'unknown error'}`;
+}
+
+export function MeridianProvider({ store, children }) {
   const [state, setState] = useState(null);
+  const [loadError, setLoadError] = useState(null);
   const [notice, setNotice] = useState(null);
-  const [saveError, setSaveError] = useState(null);
+  const [saving, setSaving] = useState(false);
   const stateRef = useRef(null);
-  const skipSave = useRef(true); // Don't write back data that was just read
+  const queue = useRef(Promise.resolve());
 
-  const reload = useCallback(async () => {
+  // Runs tasks strictly one after another.
+  const enqueue = useCallback((task) => {
+    const result = queue.current.then(task);
+    queue.current = result.catch(() => {});
+    return result;
+  }, []);
+
+  const loadNow = useCallback(async () => {
     const result = await store.load();
-    skipSave.current = true;
     stateRef.current = result.state;
     setState(result.state);
+    setLoadError(null);
     if (result.notice) setNotice(result.notice);
   }, [store]);
+
+  const reload = useCallback(
+    () =>
+      enqueue(async () => {
+        try {
+          await loadNow();
+        } catch (error) {
+          if (stateRef.current) setNotice(`Couldn’t refresh your data: ${error.message}`);
+          else setLoadError(error.message);
+        }
+      }),
+    [enqueue, loadNow],
+  );
 
   useEffect(() => {
     reload();
     return store.subscribe(reload);
   }, [store, reload]);
 
-  useEffect(() => {
-    if (state === null) return;
-    if (skipSave.current) {
-      skipSave.current = false;
-      return;
-    }
-    store
-      .save(state)
-      .then(() => setSaveError(null))
-      .catch((error) =>
-        setSaveError(
-          error?.name === 'QuotaExceededError'
-            ? 'This browser’s storage is full, so the last change wasn’t saved. Export a backup, then delete unused portfolios.'
-            : 'The last change couldn’t be saved in this browser.',
-        ),
-      );
-  }, [state, store]);
-
   /**
    * Applies an action: (state) => newState, or (state) => { state, ...extra }.
-   * Returns { ok: true, value } or { ok: false, error } with a message for the user.
+   * Resolves to { ok: true, value } or { ok: false, error } with a message for the user.
    */
-  const run = useCallback((action) => {
-    try {
-      const result = action(stateRef.current);
-      const next = Array.isArray(result?.portfolios) ? result : result.state;
-      stateRef.current = next;
-      setState(next);
-      return { ok: true, value: result };
-    } catch (error) {
-      if (error instanceof StateError || error instanceof LedgerError) return { ok: false, error: error.message };
-      throw error;
-    }
-  }, []);
+  const run = useCallback(
+    (action) =>
+      enqueue(async () => {
+        const current = stateRef.current;
+        let result;
+        try {
+          result = action(current);
+        } catch (error) {
+          if (error instanceof StateError || error instanceof LedgerError) return { ok: false, error: error.message };
+          throw error;
+        }
+        const next = Array.isArray(result?.portfolios) ? result : result.state;
+        if (next === current) return { ok: true, value: result };
+        setSaving(true);
+        try {
+          await store.save(current, next);
+        } catch (error) {
+          const message = saveFailureMessage(error);
+          try {
+            await loadNow();
+          } catch (reloadError) {
+            setNotice(`Couldn’t refresh your data: ${reloadError.message}`);
+          }
+          return { ok: false, error: message };
+        } finally {
+          setSaving(false);
+        }
+        stateRef.current = next;
+        setState(next);
+        return { ok: true, value: result };
+      }),
+    [enqueue, store, loadNow],
+  );
 
   const value = useMemo(() => {
     if (state === null) return null;
-    const activePortfolio = state.portfolios.find((p) => p.id === state.activePortfolioId) ?? null;
     return {
       state,
-      activePortfolio,
+      activePortfolio: state.portfolios.find((p) => p.id === state.activePortfolioId) ?? null,
       run,
+      reload,
+      saving,
       storage: { kind: store.kind, label: store.label },
       notice,
       dismissNotice: () => setNotice(null),
-      saveError,
       clearAll: () => run(() => emptyState()),
     };
-  }, [state, run, store, notice, saveError]);
+  }, [state, run, reload, saving, store, notice]);
 
   if (value === null) {
-    return <div className="p-8 text-sm text-muted">Loading your data…</div>;
+    return loadError ? <DataUnavailable message={loadError} onRetry={reload} /> : <PageSkeleton fullScreen />;
   }
   return <MeridianContext.Provider value={value}>{children}</MeridianContext.Provider>;
 }

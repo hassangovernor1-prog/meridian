@@ -7,6 +7,30 @@ import { LedgerError, buildLedger, normalizeTicker, normalizeTransaction, todayI
 import { demoPortfolio } from './demo.js';
 import { LIMITS, StateError, cleanName, cleanPriceMark, cleanTargets, newId, newPortfolio } from './schema.js';
 
+/**
+ * Adds copies of portfolios (from a backup file or from this device) with new
+ * ids, so they never clash with existing records. Watchlist tickers are merged.
+ * Never replaces or deletes anything already there.
+ */
+export function importPortfolios(state, portfolios, watchlist = []) {
+  if (state.portfolios.length + portfolios.length > LIMITS.portfolios) {
+    throw new StateError(`Importing would make more than ${LIMITS.portfolios} portfolios.`);
+  }
+  const copies = portfolios.map((p) => ({ ...p, id: newId(), transactions: p.transactions.map((t) => ({ ...t, id: newId() })) }));
+  for (const copy of copies) buildLedger(copy.transactions);
+  const have = new Set(state.watchlist.map((w) => w.ticker));
+  const extra = watchlist.filter((w) => !have.has(w.ticker)).slice(0, Math.max(0, LIMITS.watchlist - state.watchlist.length));
+  return {
+    state: {
+      ...state,
+      portfolios: [...state.portfolios, ...copies],
+      watchlist: [...state.watchlist, ...extra],
+      activePortfolioId: state.activePortfolioId ?? copies[0]?.id ?? null,
+    },
+    count: copies.length,
+  };
+}
+
 function findPortfolio(state, id) {
   const portfolio = state.portfolios.find((p) => p.id === id);
   if (!portfolio) throw new StateError('That portfolio no longer exists.');

@@ -12,6 +12,7 @@
     "test": "npm run test:engine && npm run test:data && npm run test:integration",
     "test:engine": "node engine/build.mjs test",
     "test:data": "npm --prefix frontend test",
-    "test:integration": "node engine/build.mjs cli && node --test \"tests/*.test.mjs\""
+    "test:integration": "node engine/build.mjs cli && node --test tests/api.test.mjs tests/wasm_vs_native.test.mjs",
+    "test:rls": "node --test tests/supabase_rls.test.mjs"
   }
 }

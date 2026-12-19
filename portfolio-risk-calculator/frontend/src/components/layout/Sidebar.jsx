@@ -1,5 +1,5 @@
 import { Link } from '../../app/router.jsx';
-import { ROUTES } from '../../app/routes.js';
+import { NAV_ROUTES } from '../../app/routes.js';
 import { cx } from '../ui/primitives.jsx';
 import Logo from './Logo.jsx';
 
@@ -11,7 +11,7 @@ export function Sidebar({ path }) {
         <span className="text-[15px] font-semibold tracking-tight">Meridian</span>
       </Link>
       <nav aria-label="Main" className="flex-1 space-y-0.5 p-2">
-        {ROUTES.map(({ path: to, label, icon: Icon }) => {
+        {NAV_ROUTES.map(({ path: to, label, icon: Icon }) => {
           const active = path === to;
           return (
             <Link
@@ -23,7 +23,7 @@ export function Sidebar({ path }) {
                 active ? 'bg-raised text-ink' : 'text-muted hover:bg-raised/60 hover:text-ink',
               )}
             >
-              <Icon className={cx('size-4', active ? 'text-accent' : '')} aria-hidden="true" />
+              <Icon className={cx('size-4', active ? 'text-link' : '')} aria-hidden="true" />
               {label}
             </Link>
           );
@@ -42,8 +42,8 @@ export function Sidebar({ path }) {
 
 export function MobileNav({ path }) {
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface/95 backdrop-blur lg:hidden">
-      {ROUTES.map(({ path: to, short, icon: Icon }) => {
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-line bg-surface/95 backdrop-blur lg:hidden">
+      {NAV_ROUTES.map(({ path: to, short, icon: Icon }) => {
         const active = path === to;
         return (
           <Link
@@ -52,7 +52,7 @@ export function MobileNav({ path }) {
             aria-current={active ? 'page' : undefined}
             className={cx('flex flex-col items-center gap-1 py-2 text-[10px]', active ? 'text-ink' : 'text-muted')}
           >
-            <Icon className={cx('size-5', active ? 'text-accent' : '')} aria-hidden="true" />
+            <Icon className={cx('size-5', active ? 'text-link' : '')} aria-hidden="true" />
             {short}
           </Link>
         );

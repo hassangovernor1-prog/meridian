@@ -1,6 +1,6 @@
 # Meridian Architecture
 
-**Status:** Phase 1 built. **Last updated:** 2026-12-18.
+**Status:** Phase 1 (foundation and accounts) built. **Last updated:** 2026-12-18.
 
 ## 1. Overview
 
@@ -75,42 +75,52 @@ The ledger enforces two rules on every change: cash can't go below zero, and you
 Prices come from one of two sources today: values the user types in (`manual`) and fictional values in the demo portfolio (`demo`). Live quotes are added in Phase 2 with their own source label. Any total that needs prices stays empty until every open holding has a price, so a missing price never looks like a loss.
 ## 5. Saved data and accounts
 
-### Now: one browser, no accounts
+### Modes
 
-Portfolios, transactions, targets, manual prices and the watchlist are saved in the browser's `localStorage` under `meridian:data:v1`. The app says "Saved on this device" in the header and the profile menu, and it doesn't pretend to have accounts: the menu is labeled "Local profile" and explains that nothing leaves the browser.
+| Mode | When | Where data lives | Label in the app |
+|---|---|---|---|
+| Account | `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are set | Supabase Postgres, one set of rows per user | "Private to your account" |
+| Development | Either setting is missing | This browser's `localStorage` | "Development mode · saved in this browser only" |
 
-- **Validation.** `state/schema.js` checks everything it reads, from storage or from an imported file: field types, limits, ticker and date formats, and a full ledger replay. Data that fails is never loaded.
-- **No silent loss.** If saved data can't be read, the app starts empty, keeps a copy of the unreadable text under `meridian:data:unreadable-copy`, and shows a notice.
-- **Backups.** The profile menu exports everything as JSON and imports it again (5 MB limit, same validation).
-- **Several tabs.** A change in one tab reloads the data in the others.
-- **Limits.** Data is lost if the user clears site data, and it doesn't sync between devices. The export is the only backup.
+In account mode every section requires sign-in (`App.jsx`). Sign-up, sign-in, sign-out (this device or all devices), password reset and password change use Supabase Auth; the session persists in the browser and refreshes automatically. Setup steps are in [SUPABASE_SETUP.md](SUPABASE_SETUP.md).
+
+### Database (`supabase/migrations/20261218000000_meridian_accounts.sql`)
+
+- Tables: `profiles`, `portfolios`, `transactions`, `watchlists`, `watchlist_items`, and for later phases `saved_strategies`, `backtest_results`, `research_history`.
+- **Row level security** on every table: a row is visible and changeable only when its `user_id` is the signed-in user's id.
+- **Composite foreign keys** on `(parent_id, user_id)`, so a row can never point at another user's portfolio or list.
+- **Grants** to `authenticated` only; signed-out visitors (`anon`) get no table access.
+- **Check constraints** repeat the app's rules: ticker format, positive amounts, and each transaction type storing exactly its own fields.
+- **`save_portfolio`** writes a portfolio and its transaction changes in one database transaction. It runs with the caller's permissions, so the policies still apply, and it rejects a save whose expected version doesn't match, so two tabs or devices can't overwrite each other.
+- A trigger creates the `profiles` row at sign-up.
 
 ### The store interface
 
-Every store implements the same small interface (`storage/deviceStore.js`):
+Both modes implement the same interface, and `MeridianProvider` is the only code that calls it:
 
 | Member | Meaning |
 |---|---|
-| `kind`, `label` | `'device'` or `'server'`, and the text shown in the header |
-| `load()` | Returns `{ state, notice }` |
-| `save(state)` | Saves the whole state |
-| `clear()` | Deletes everything |
-| `subscribe(onChange)` | Calls `onChange` when the data changes elsewhere; returns an unsubscribe function |
+| `kind`, `label` | `'account'` or `'device'`, and a short description |
+| `load()` | Returns `{ state, notice }`; throws if the data can't be read |
+| `save(prev, next)` | Saves the difference; throws `ConflictError` if the server copy changed |
+| `subscribe(onChange)` | Calls `onChange` when data changed elsewhere; returns an unsubscribe function |
 
-`MeridianProvider` is the only code that calls the store. Screens change data only through `run(action)`, which applies a pure function from `state/actions.js`.
+`storage/supabaseStore.js` works out which rows changed (`supabaseRows.js`), sends only those, reads every row in pages of 1000 so nothing is cut off, splits large inserts, and validates what it loads with the same `parseState` checks as backups.
 
-### Planned: accounts with a server
+### How changes are saved
 
-Not built. This is the design to follow when multi-device access is needed.
+Screens change data only through `run(action)`. Actions run one at a time. Each change is saved first and appears on screen only after the save succeeds. If a save fails, the data is reloaded so the screen always matches what is stored, and the user sees why. If loading fails, Meridian shows an error screen rather than empty data.
 
-1. **Sign-in** through a managed provider (for example Supabase Auth, Clerk or Auth.js), with the session in an HTTP-only cookie. Meridian never stores passwords.
-2. **Database:** Postgres tables `portfolios`, `transactions`, `targets`, `price_marks` and `watchlist`, each row tied to a `user_id`. Row-level security (or a `user_id` filter in every query) makes a user's rows invisible to everyone else.
-3. **API:** Vercel functions in `api/` check the session on every request, then run the same `normalizeTransaction` and `buildLedger` checks before writing. Browser checks are for fast feedback; the server's checks are the ones that count.
-4. **Concurrency:** each portfolio carries a version number. A write that doesn't match the stored version is rejected, so two devices can't silently overwrite each other.
-5. **`serverStore`** implements the interface above with per-action endpoints rather than whole-state saves.
-6. **Moving over:** on first sign-in, the app offers to upload the device data, using the same import validation.
-7. **Privacy change:** portfolio data would then be stored on a server, which the app must say clearly. Calculations would still run in the browser.
+### Profile and onboarding
 
+`auth/profile.js` holds the display name, starting capital, risk preference and onboarding date. New users go through a three-step setup: profile, first portfolio (optionally recording the starting capital as a real, dated deposit), and next steps. Nothing creates holdings or prices for them.
+
+Portfolios saved in the browser before signing in can be copied into the account. Copies get new ids, and nothing existing is replaced. Imported backups work the same way.
+
+### Not built yet
+
+- Deleting the account itself needs a server function with admin rights. Users can delete all their portfolio data in Settings.
+- Notifications are limited to short on-screen messages (toasts); there's no notification inbox.
 ## 6. Files
 
 ```
@@ -173,7 +183,8 @@ The WASM output is committed, so building the site doesn't need Emscripten. Rebu
 |---|---|---|
 | Framework | Vite + React, not Next.js | The existing build, WASM loading and Vercel functions already work; Next.js would mean rewriting them without new capability for a client-side app |
 | Styling | Tailwind CSS 4 | Design tokens in one CSS file; no component library to fight |
-| Personal data | Device storage first, accounts later (section 5) | Real accounts need an auth provider and a database; a labeled local store avoids pretending |
+| Accounts | Supabase Auth and Postgres with row level security | Managed sign-in and per-user data without running a server; the database enforces privacy, not just the app |
+| Animation | Motion (motion/react) | Small, works with React 19, respects reduced-motion settings |
 | Cost basis | FIFO | The default method US brokers use for stocks |
 | Prices before Phase 2 | Typed in by the user, labeled "manual" | Lets holdings be valued without inventing prices |
 | Data provider | Twelve Data | Free tier has adjusted closes and long history. License to confirm before a public launch ([DATA_PROVIDERS.md](DATA_PROVIDERS.md)) |

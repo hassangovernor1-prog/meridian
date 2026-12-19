@@ -20,7 +20,7 @@ export default function CapitalChart({ timeline, height = 260 }) {
       <Legend wrapperStyle={legendStyle} iconSize={10} />
       <Area type="stepAfter" dataKey="Invested" stackId="a" stroke="#56B4E9" fill="#56B4E9" fillOpacity={0.25} {...animation()} />
       <Area type="stepAfter" dataKey="Cash" stackId="a" stroke={CASH_COLOR} fill={CASH_COLOR} fillOpacity={0.25} {...animation()} />
-      <Line type="stepAfter" dataKey="Contributions" stroke="#e6ebf2" strokeDasharray="4 3" dot={false} strokeWidth={1.5} {...animation()} />
+      <Line type="stepAfter" dataKey="Contributions" stroke="#d1d4dc" strokeDasharray="4 3" dot={false} strokeWidth={1.5} {...animation()} />
     </ComposedChart>
   );
 }
