@@ -17,7 +17,7 @@ The script creates `profiles`, `portfolios`, `transactions`, `watchlists`, `watc
 
 ### If the app says the database isn't reachable
 
-Supabase's API keeps a cached list of tables. If it returns `PGRST205 Could not find the table … in the schema cache` after the script ran:
+`PGRST205 Could not find the table … in the schema cache` almost always means the script hasn't run in **this** project. Check that the SQL Editor's address contains your project reference, and run the script there. If it has run and the error persists:
 
 1. In the SQL Editor run `notify pgrst, 'reload schema';` and wait a few seconds.
 2. If that doesn't help, run `select pg_notification_queue_usage();` and the `notify` line again.

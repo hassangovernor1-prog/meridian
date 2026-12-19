@@ -1,12 +1,13 @@
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
 import { Suspense, useEffect, useState } from 'react';
 
 import { navigate, usePath } from '../../app/router.jsx';
-import { AUTH_PATHS, DEFAULT_PATH, findRoute } from '../../app/routes.js';
+import { AUTH_PATHS, DEFAULT_PATH, findRoute, preloadRoutes } from '../../app/routes.js';
 import { useMeridian } from '../../state/MeridianProvider.jsx';
 import { PageSkeleton } from '../ui/Skeleton.jsx';
 import { Button, EmptyState, Notice } from '../ui/primitives.jsx';
 import DeviceImportBanner from './DeviceImportBanner.jsx';
+import PageErrorBoundary from './PageErrorBoundary.jsx';
 import SearchPalette from './SearchPalette.jsx';
 import { MobileNav, Sidebar } from './Sidebar.jsx';
 import TopBar from './TopBar.jsx';
@@ -19,6 +20,14 @@ export default function AppShell() {
   useEffect(() => {
     if (path === '/' || path === '' || AUTH_PATHS.includes(path)) navigate(DEFAULT_PATH, { replace: true });
   }, [path]);
+
+  // Download every section once the browser is idle.
+  useEffect(() => {
+    const idle = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 1200));
+    const cancel = window.cancelIdleCallback ?? clearTimeout;
+    const handle = idle(preloadRoutes, { timeout: 3000 });
+    return () => cancel(handle);
+  }, []);
 
   useEffect(() => {
     const onKey = (event) => {
@@ -52,15 +61,15 @@ export default function AppShell() {
             </Notice>
           )}
           <DeviceImportBanner />
-          <AnimatePresence mode="wait" initial={false}>
+          <PageErrorBoundary resetKey={route?.path ?? path}>
+          <Suspense fallback={<PageSkeleton />}>
+          {/* Entrance-only: a new page fades in without waiting for the old one to animate out. */}
             <motion.div
               key={route?.path ?? path}
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -2 }}
               transition={{ duration: 0.16, ease: 'easeOut' }}
             >
-              <Suspense fallback={<PageSkeleton />}>
                 {Page ? (
                   <Page />
                 ) : (
@@ -71,9 +80,9 @@ export default function AppShell() {
                     </EmptyState>
                   )
                 )}
-              </Suspense>
             </motion.div>
-          </AnimatePresence>
+          </Suspense>
+          </PageErrorBoundary>
         </main>
         <footer className="hidden border-t border-line px-6 py-3 text-[11px] text-faint lg:block">
           Not investment advice. Historical results describe the past and don’t predict future returns.

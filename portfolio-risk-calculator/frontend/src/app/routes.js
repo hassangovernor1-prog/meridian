@@ -1,16 +1,19 @@
 import { BriefcaseBusiness, ChartCandlestick, Database, FlaskConical, LayoutDashboard, Microscope, Settings } from 'lucide-react';
 import { lazy } from 'react';
 
-// Each section loads only when it is opened. `nav: false` routes are reached
-// from the profile menu rather than the sidebar.
+// Each section is its own chunk. `load` fetches it; AppShell calls every
+// `load` once the app is idle, so moving between sections never waits on a
+// download. `nav: false` routes are reached from the profile menu.
+const route = (path, label, short, icon, load, extra = {}) => ({ path, label, short, icon, load, page: lazy(load), ...extra });
+
 export const ROUTES = [
-  { path: '/overview', label: 'Overview', short: 'Overview', icon: LayoutDashboard, page: lazy(() => import('../pages/OverviewPage.jsx')) },
-  { path: '/markets', label: 'Markets', short: 'Markets', icon: ChartCandlestick, page: lazy(() => import('../pages/MarketsPage.jsx')) },
-  { path: '/portfolio', label: 'My Portfolio', short: 'Portfolio', icon: BriefcaseBusiness, page: lazy(() => import('../pages/PortfolioPage.jsx')) },
-  { path: '/strategy-lab', label: 'Strategy Lab', short: 'Lab', icon: FlaskConical, page: lazy(() => import('../pages/StrategyLabPage.jsx')) },
-  { path: '/data', label: 'Data Explorer', short: 'Data', icon: Database, page: lazy(() => import('../pages/DataExplorerPage.jsx')) },
-  { path: '/research', label: 'Research & Backtesting', short: 'Research', icon: Microscope, page: lazy(() => import('../pages/ResearchPage.jsx')) },
-  { path: '/settings', label: 'Settings', short: 'Settings', icon: Settings, nav: false, page: lazy(() => import('../pages/SettingsPage.jsx')) },
+  route('/overview', 'Overview', 'Overview', LayoutDashboard, () => import('../pages/OverviewPage.jsx')),
+  route('/markets', 'Markets', 'Markets', ChartCandlestick, () => import('../pages/MarketsPage.jsx')),
+  route('/portfolio', 'My Portfolio', 'Portfolio', BriefcaseBusiness, () => import('../pages/PortfolioPage.jsx')),
+  route('/strategy-lab', 'Strategy Lab', 'Lab', FlaskConical, () => import('../pages/StrategyLabPage.jsx')),
+  route('/data', 'Data Explorer', 'Data', Database, () => import('../pages/DataExplorerPage.jsx')),
+  route('/research', 'Research & Backtesting', 'Research', Microscope, () => import('../pages/ResearchPage.jsx')),
+  route('/settings', 'Settings', 'Settings', Settings, () => import('../pages/SettingsPage.jsx'), { nav: false }),
 ];
 
 export const NAV_ROUTES = ROUTES.filter((r) => r.nav !== false);
@@ -21,3 +24,8 @@ export const DEFAULT_PATH = '/overview';
 export const AUTH_PATHS = ['/login', '/signup', '/forgot-password'];
 
 export const findRoute = (path) => ROUTES.find((r) => r.path === path.replace(/\/+$/, '')) ?? null;
+
+/** Starts downloading every section in the background. */
+export function preloadRoutes() {
+  for (const r of ROUTES) r.load().catch(() => {});
+}

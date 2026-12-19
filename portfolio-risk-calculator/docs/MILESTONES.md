@@ -1,6 +1,6 @@
 # Meridian Roadmap
 
-**Status:** Phase 1 code complete; account mode waits on the Supabase API (see the blocker below). **Last updated:** 2026-12-18.
+**Status:** Phase 1 complete and tested against the live Supabase project. **Last updated:** 2026-12-19.
 
 Earlier work, kept and still working: the C risk engine and its WebAssembly build, the risk analyzer, FIFO portfolio accounting, targets and concentration.
 
@@ -14,9 +14,9 @@ Earlier work, kept and still working: the C risk engine and its WebAssembly buil
 - [x] Onboarding: profile, starting capital, risk preference, first portfolio, optional real starting deposit
 - [x] Copy browser-saved portfolios into an account; backups import without replacing anything
 - [x] Labeled development mode when accounts aren't configured
-- [x] Sign-up against the real project works and the app reports the database problem honestly (checked in a browser)
-- [ ] **Blocked:** Supabase's API can't see the new tables (`PGRST205`) even though they exist with correct rules. Schema reloads didn't help; a project restart is the remaining fix. Until then, signed-in users see a clear "database isn't reachable" screen.
-- [ ] After the fix: run `npm run test:rls` against the project, and walk through sign-up → onboarding → saving → second account in a browser
+- [x] Database security tested against the live project (`npm run test:rls`, 7 checks): two accounts can't read, change or delete each other's data; signed-out visitors get nothing; stale saves are rejected; invalid transactions are refused by the database
+- [x] Browser walkthrough on the live project: sign-up, onboarding, a recorded purchase that survives a reload, Settings, sign-out, a second account that sees none of the first account's data, and signing back in
+- [x] Sections are downloaded in the background once the app is idle, and a section that fails to load shows a reload option instead of a blank page
 - [ ] Turn **Confirm email** back on and set up custom SMTP before launch
 
 ## Phase 2: Personal finance and markets
